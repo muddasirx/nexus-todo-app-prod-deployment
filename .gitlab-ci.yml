@@ -62,11 +62,13 @@ deploy:
         --arg IMAGE "$IMAGE_TAG" \
         'del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy)
         | .containerDefinitions[0].image = $IMAGE')
+      echo "$NEW_TASK_DEF" | jq . > /dev/null && echo "JSON is valid" || echo "JSON is INVALID"
 
     # 3. Register new task definition revision
     - |
-      NEW_TASK_ARN=$(echo "$NEW_TASK_DEF" | aws ecs register-task-definition \
-        --cli-input-json file:///dev/stdin \
+      echo "$NEW_TASK_DEF" > /tmp/new-task-def.json
+      NEW_TASK_ARN=$(aws ecs register-task-definition \
+        --cli-input-json file:///tmp/new-task-def.json \
         --query 'taskDefinition.taskDefinitionArn' \
         --output text)
       echo "Registered new task definition: $NEW_TASK_ARN"

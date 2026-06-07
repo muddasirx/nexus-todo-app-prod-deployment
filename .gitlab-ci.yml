@@ -14,6 +14,7 @@ variables:
   ECR_REPO_URI: "395063533284.dkr.ecr.us-east-1.amazonaws.com/nexus-todo-app"
   ECS_CLUSTER:  "nexus-todo-app-cluster"
   ECS_SERVICE:  "nexus-todo-app-service"
+  ECS_TASK_DEFINITION: "nexus-todo-app"
 
 # ── Build & Push ──────────────────────────────────────────────────────────────
 build-and-push:
@@ -51,7 +52,7 @@ deploy:
     # 1. Fetch current task definition
     - |
       TASK_DEF=$(aws ecs describe-task-definition \
-        --task-definition "$ECS_SERVICE" \
+        --task-definition "$ECS_TASK_DEFINITION" \
         --query 'taskDefinition' \
         --output json)
 

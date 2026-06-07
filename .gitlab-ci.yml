@@ -1,14 +1,5 @@
-##############################################################################
+
 # .gitlab-ci.yml — Build → Push to ECR → Deploy to ECS
-#
-# Required GitLab CI/CD Variables (Settings → CI/CD → Variables):
-#   AWS_ACCESS_KEY_ID       — IAM user access key
-#   AWS_SECRET_ACCESS_KEY   — IAM user secret key  (mask this!)
-#   AWS_DEFAULT_REGION      — e.g. us-east-1
-#   ECR_REPO_URI            — from `terraform output ecr_repository_url`
-#   ECS_CLUSTER             — from `terraform output ecs_cluster_name`
-#   ECS_SERVICE             — from `terraform output ecs_service_name`
-##############################################################################
 
 stages:
   - build
@@ -20,6 +11,9 @@ variables:
   DOCKER_TLS_CERTDIR: ""
   IMAGE_TAG: "$ECR_REPO_URI:$CI_COMMIT_SHORT_SHA"
   IMAGE_LATEST: "$ECR_REPO_URI:latest"
+  ECR_REPO_URI: "395063533284.dkr.ecr.us-east-1.amazonaws.com/nexus-todo-app"
+  ECS_CLUSTER:  "nexus-todo-app-cluster"
+  ECS_SERVICE:  "nexus-todo-app-service"
 
 # ── Build ─────────────────────────────────────────────────────────────────────
 build:

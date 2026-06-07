@@ -11,6 +11,9 @@ variables:
   DOCKER_TLS_CERTDIR: ""
   IMAGE_TAG: "$ECR_REPO_URI:$CI_COMMIT_SHORT_SHA"
   IMAGE_LATEST: "$ECR_REPO_URI:latest"
+  ECR_REPO_URI: "395063533284.dkr.ecr.us-east-1.amazonaws.com/nexus-todo-app"
+  ECS_CLUSTER:  "nexus-todo-app-cluster"
+  ECS_SERVICE:  "nexus-todo-app-service"
 
 # ── Build & Push ──────────────────────────────────────────────────────────────
 build-and-push:

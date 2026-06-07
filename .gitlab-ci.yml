@@ -56,23 +56,12 @@ deploy:
         --query 'taskDefinition' \
         --output json)
 
-    # 2. Update image in task definition and strip read-only fields
+    # 2. Update image and strip read-only fields using jq
     - |
-      NEW_TASK_DEF=$(echo "$TASK_DEF" | python3 - <<'PYEOF'
-      import json, sys, os
-
-      task_def = json.load(sys.stdin)
-      new_image = os.environ["IMAGE_TAG"]
-
-      task_def["containerDefinitions"][0]["image"] = new_image
-
-      for key in ["taskDefinitionArn","revision","status","requiresAttributes",
-                  "compatibilities","registeredAt","registeredBy"]:
-          task_def.pop(key, None)
-
-      print(json.dumps(task_def))
-      PYEOF
-      )
+      NEW_TASK_DEF=$(echo "$TASK_DEF" | jq \
+        --arg IMAGE "$IMAGE_TAG" \
+        'del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy)
+        | .containerDefinitions[0].image = $IMAGE')
 
     # 3. Register new task definition revision
     - |
@@ -92,14 +81,14 @@ deploy:
         --output text
       echo "ECS service update triggered"
 
-    # 5. Wait for deployment to stabilise (up to 10 minutes)
+    # 5. Wait for deployment to stabilise
     - |
       echo "Waiting for service stability..."
       aws ecs wait services-stable \
         --cluster "$ECS_CLUSTER" \
         --services "$ECS_SERVICE"
       echo "Deployment complete!"
-
+      
   environment:
     name: production
     url: http://$ALB_DNS

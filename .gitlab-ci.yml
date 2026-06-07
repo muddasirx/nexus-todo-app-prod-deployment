@@ -1,9 +1,9 @@
 
-# .gitlab-ci.yml — Build → Push to ECR → Deploy to ECS
+# .gitlab-ci.yml — Build+Push to ECR → Deploy to ECS
+
 
 stages:
   - build
-  - push
   - deploy
 
 variables:
@@ -11,21 +11,18 @@ variables:
   DOCKER_TLS_CERTDIR: ""
   IMAGE_TAG: "$ECR_REPO_URI:$CI_COMMIT_SHORT_SHA"
   IMAGE_LATEST: "$ECR_REPO_URI:latest"
-  ECR_REPO_URI: "395063533284.dkr.ecr.us-east-1.amazonaws.com/nexus-todo-app"
-  ECS_CLUSTER:  "nexus-todo-app-cluster"
-  ECS_SERVICE:  "nexus-todo-app-service"
 
-# ── Build ─────────────────────────────────────────────────────────────────────
-build:
+# ── Build & Push ──────────────────────────────────────────────────────────────
+build-and-push:
   stage: build
   image: docker:23
   services:
     - docker:23-dind
   before_script:
-  - apk add --no-cache python3 py3-pip
-  - pip3 install --quiet awscli --break-system-packages
-  - aws ecr get-login-password --region "$AWS_DEFAULT_REGION" |
-      docker login --username AWS --password-stdin "$ECR_REPO_URI"
+    - apk add --no-cache python3 py3-pip
+    - pip3 install --quiet awscli --break-system-packages
+    - aws ecr get-login-password --region "$AWS_DEFAULT_REGION" |
+        docker login --username AWS --password-stdin "$ECR_REPO_URI"
   script:
     - echo "Building image $IMAGE_TAG"
     - docker build
@@ -34,29 +31,11 @@ build:
         -t "$IMAGE_TAG"
         -t "$IMAGE_LATEST"
         ./app
-  after_script:
-    - docker logout "$ECR_REPO_URI" || true
-  only:
-    - main
-    - master
-
-# ── Push ──────────────────────────────────────────────────────────────────────
-push:
-  stage: push
-  image: docker:23
-  services:
-    - docker:23-dind
-  before_script:
-    - apk add --no-cache aws-cli
-    - aws ecr get-login-password --region "$AWS_DEFAULT_REGION" |
-        docker login --username AWS --password-stdin "$ECR_REPO_URI"
-  script:
     - echo "Pushing $IMAGE_TAG and $IMAGE_LATEST"
     - docker push "$IMAGE_TAG"
     - docker push "$IMAGE_LATEST"
   after_script:
     - docker logout "$ECR_REPO_URI" || true
-  needs: [build]
   only:
     - main
     - master
@@ -66,13 +45,14 @@ deploy:
   stage: deploy
   image: registry.gitlab.com/gitlab-org/cloud-deploy/aws-base:latest
   script:
-    # 1. Update the task definition to use the new image tag
+    # 1. Fetch current task definition
     - |
       TASK_DEF=$(aws ecs describe-task-definition \
         --task-definition "$ECS_SERVICE" \
         --query 'taskDefinition' \
         --output json)
 
+    # 2. Update image in task definition and strip read-only fields
     - |
       NEW_TASK_DEF=$(echo "$TASK_DEF" | python3 - <<'PYEOF'
       import json, sys, os
@@ -80,10 +60,8 @@ deploy:
       task_def = json.load(sys.stdin)
       new_image = os.environ["IMAGE_TAG"]
 
-      # Update the image in the first container definition
       task_def["containerDefinitions"][0]["image"] = new_image
 
-      # Remove fields that are not accepted by register-task-definition
       for key in ["taskDefinitionArn","revision","status","requiresAttributes",
                   "compatibilities","registeredAt","registeredBy"]:
           task_def.pop(key, None)
@@ -92,7 +70,7 @@ deploy:
       PYEOF
       )
 
-    # 2. Register the new task definition revision
+    # 3. Register new task definition revision
     - |
       NEW_TASK_ARN=$(echo "$NEW_TASK_DEF" | aws ecs register-task-definition \
         --cli-input-json file:///dev/stdin \
@@ -100,7 +78,7 @@ deploy:
         --output text)
       echo "Registered new task definition: $NEW_TASK_ARN"
 
-    # 3. Update the ECS service to use the new task definition
+    # 4. Update ECS service with new task definition
     - |
       aws ecs update-service \
         --cluster "$ECS_CLUSTER" \
@@ -110,9 +88,9 @@ deploy:
         --output text
       echo "ECS service update triggered"
 
-    # 4. Wait for deployment to complete (up to 10 minutes)
+    # 5. Wait for deployment to stabilise (up to 10 minutes)
     - |
-      echo "Waiting for service stability…"
+      echo "Waiting for service stability..."
       aws ecs wait services-stable \
         --cluster "$ECS_CLUSTER" \
         --services "$ECS_SERVICE"
@@ -120,8 +98,8 @@ deploy:
 
   environment:
     name: production
-    url: http://$ALB_DNS   # optional: add ALB_DNS variable to see link in GitLab
-  needs: [push]
+    url: http://$ALB_DNS
+  needs: [build-and-push]
   only:
     - main
     - master

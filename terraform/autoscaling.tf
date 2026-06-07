@@ -3,7 +3,6 @@
 #
 # Policy:  desired=1, min=1, max=3
 # Trigger: CPU >= 50%  → add 2 tasks  (1 → 3)
-# Cooldown: scale-out 60s, scale-in 300s
 ##############################################################################
 
 # ── Scalable Target ───────────────────────────────────────────────────────────
@@ -24,8 +23,8 @@ resource "aws_appautoscaling_policy" "scale_out" {
   service_namespace  = aws_appautoscaling_target.ecs.service_namespace
 
   step_scaling_policy_configuration {
-    adjustment_type          = "ChangeInCapacity"  # add/remove N tasks
-    cooldown                 = 60                   # seconds before next scale-out
+    adjustment_type          = "ChangeInCapacity"  
+    cooldown                 = 60                   # 60 seconds before next scale-out
     metric_aggregation_type  = "Average"
 
     # When CPU is 0–50% above the threshold (i.e. 50–100%), add 2 tasks

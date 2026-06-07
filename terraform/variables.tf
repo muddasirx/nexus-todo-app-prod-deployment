@@ -1,6 +1,3 @@
-##############################################################################
-# variables.tf
-##############################################################################
 
 variable "aws_region" {
   description = "AWS region to deploy resources into"
@@ -11,7 +8,7 @@ variable "aws_region" {
 variable "project_name" {
   description = "Short name used as prefix for all resources"
   type        = string
-  default     = "nexus-tasks"
+  default     = "nexus-todo-app"
 }
 
 variable "environment" {
@@ -105,14 +102,13 @@ variable "db_name" {
 variable "db_username" {
   description = "MySQL master username"
   type        = string
-  default     = "todo_admin"
+  default     = "admin"
 }
 
 variable "db_password" {
   description = "MySQL master password (store in CI variable, not in code!)"
   type        = string
-  sensitive   = true
-  # Pass via: TF_VAR_db_password=... or -var='db_password=...'
+  default     = "admin"
 }
 
 variable "db_instance_class" {
@@ -124,5 +120,5 @@ variable "db_instance_class" {
 variable "db_allocated_storage" {
   description = "RDS allocated storage in GiB"
   type        = number
-  default     = 20
+  default     = 10
 }

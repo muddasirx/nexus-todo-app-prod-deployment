@@ -1,6 +1,3 @@
-##############################################################################
-# iam.tf — ECS execution role & task role
-##############################################################################
 
 # ── ECS Task Execution Role ───────────────────────────────────────────────────
 # Used by the ECS agent to pull images from ECR and write logs to CloudWatch

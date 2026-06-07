@@ -1,6 +1,3 @@
-##############################################################################
-# vpc.tf — VPC, Subnets, IGW, NAT Gateway, Route Tables
-##############################################################################
 
 # ── VPC ─────────────────────────────────────────────────────────────────────
 resource "aws_vpc" "main" {
@@ -50,18 +47,19 @@ resource "aws_internet_gateway" "main" {
 
 # ── Elastic IP for NAT Gateway ────────────────────────────────────────────────
 resource "aws_eip" "nat" {
+  count      = 2
   domain     = "vpc"
   depends_on = [aws_internet_gateway.main]
-  tags       = { Name = "${var.project_name}-nat-eip" }
+  tags       = { Name = "${var.project_name}-nat-eip-${count.index + 1}" }
 }
 
-# ── NAT Gateway (single, in first public subnet) ──────────────────────────────
-# Note: For HA, deploy one NAT GW per AZ and create separate private route tables
+# ── NAT Gateway (one per AZ) ──────────────────────────────
 resource "aws_nat_gateway" "main" {
-  allocation_id = aws_eip.nat.id
-  subnet_id     = aws_subnet.public[0].id
+  count         = 2
+  allocation_id = aws_eip.nat[count.index].id
+  subnet_id     = aws_subnet.public[count.index].id
   depends_on    = [aws_internet_gateway.main]
-  tags          = { Name = "${var.project_name}-nat-gw" }
+  tags          = { Name = "${var.project_name}-nat-gw-${count.index + 1}" }
 }
 
 # ── Public Route Table ────────────────────────────────────────────────────────
@@ -84,24 +82,26 @@ resource "aws_route_table_association" "public" {
 
 # ── Private Route Table (shared for app + db subnets) ─────────────────────────
 resource "aws_route_table" "private" {
+  count  = 2
   vpc_id = aws_vpc.main.id
-  tags   = { Name = "${var.project_name}-rt-private" }
+  tags   = { Name = "${var.project_name}-rt-private-${count.index + 1}" }
 }
 
 resource "aws_route" "private_nat" {
-  route_table_id         = aws_route_table.private.id
+  count                  = 2
+  route_table_id         = aws_route_table.private[count.index].id
   destination_cidr_block = "0.0.0.0/0"
-  nat_gateway_id         = aws_nat_gateway.main.id
+  nat_gateway_id         = aws_nat_gateway.main[count.index].id
 }
 
 resource "aws_route_table_association" "private_app" {
-  count          = length(aws_subnet.private_app)
+  count          = 2
   subnet_id      = aws_subnet.private_app[count.index].id
-  route_table_id = aws_route_table.private.id
+  route_table_id = aws_route_table.private[count.index].id
 }
 
 resource "aws_route_table_association" "private_db" {
-  count          = length(aws_subnet.private_db)
+  count          = 2
   subnet_id      = aws_subnet.private_db[count.index].id
-  route_table_id = aws_route_table.private.id
+  route_table_id = aws_route_table.private[count.index].id
 }

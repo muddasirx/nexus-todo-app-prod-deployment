@@ -1,6 +1,3 @@
-##############################################################################
-# rds.tf — RDS MySQL instance + Secrets Manager for DB password
-##############################################################################
 
 # ── DB Password stored in Secrets Manager ─────────────────────────────────────
 resource "aws_secretsmanager_secret" "db_password" {

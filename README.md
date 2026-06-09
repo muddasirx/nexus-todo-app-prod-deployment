@@ -1,4 +1,4 @@
-# Nexus Tasks 🚀 
+# Nexus Tasks 🚀  
 
 ## Cloud-Native TODO Application with AWS, Docker, Terraform \& GitLab CI/CD
 

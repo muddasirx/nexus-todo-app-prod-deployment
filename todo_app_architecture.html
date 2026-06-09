@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Architecture Diagram</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #07090f;
+    font-family: 'Segoe UI', sans-serif;
+    color: #e8eaf0;
+    min-height: 100vh;
+    padding: 32px 16px;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 18px;
+    font-weight: 600;
+    color: #a0aec0;
+    margin-bottom: 32px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+
+  .diagram {
+    max-width: 860px;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  /* ── AWS boundary ── */
+  .aws-box {
+    border: 2px dashed #2d3748;
+    border-radius: 20px;
+    padding: 24px 20px 28px;
+    position: relative;
+  }
+  .aws-label {
+    position: absolute;
+    top: -13px; left: 20px;
+    background: #07090f;
+    padding: 0 10px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: #f6ad55;
+  }
+
+  /* ── VPC boundary ── */
+  .vpc-box {
+    border: 1.5px dashed #2b4a6a;
+    border-radius: 14px;
+    padding: 20px 16px 24px;
+    position: relative;
+    background: rgba(13,25,45,.4);
+  }
+  .vpc-label {
+    position: absolute;
+    top: -11px; left: 16px;
+    background: #07090f;
+    padding: 0 8px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: #63b3ed;
+  }
+
+  /* ── Subnet rows ── */
+  .subnet-row {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .subnet-row.cols-2 { grid-template-columns: 1fr 1fr; }
+  .subnet-row.cols-1 { grid-template-columns: 1fr; }
+
+  .subnet {
+    border: 1px solid;
+    border-radius: 10px;
+    padding: 12px 14px;
+    position: relative;
+  }
+  .subnet.public  { border-color: #2d6a4f; background: rgba(22,78,55,.15); }
+  .subnet.private { border-color: #2b4a6a; background: rgba(20,40,70,.2); }
+  .subnet.db      { border-color: #44337a; background: rgba(44,25,80,.2); }
+
+  .subnet-label {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .subnet.public  .subnet-label { color: #68d391; }
+  .subnet.private .subnet-label { color: #63b3ed; }
+  .subnet.db      .subnet-label { color: #b794f4; }
+
+  /* ── Services ── */
+  .services { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .svc {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid;
+    flex: 1;
+    min-width: 120px;
+  }
+
+  .svc.alb   { border-color: #276749; background: rgba(39,103,73,.2); }
+  .svc.nat   { border-color: #2d6a4f; background: rgba(39,103,73,.15); }
+  .svc.ecs   { border-color: #2b6cb0; background: rgba(43,108,176,.2); }
+  .svc.rds   { border-color: #553c9a; background: rgba(85,60,154,.2); }
+  .svc.ecr   { border-color: #b7791f; background: rgba(183,121,31,.1); }
+  .svc.cw    { border-color: #b7791f; background: rgba(183,121,31,.1); }
+  .svc.sm    { border-color: #c53030; background: rgba(197,48,48,.1); }
+  .svc.igw   { border-color: #276749; background: rgba(39,103,73,.2); }
+
+  .svc-icon { font-size: 18px; }
+  .svc-info {}
+  .svc-name { font-size: 12px; font-weight: 600; color: #e2e8f0; }
+  .svc-desc { font-size: 10px; color: #718096; margin-top: 1px; }
+
+  /* ── User box ── */
+  .user-row {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 16px;
+  }
+  .user-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #1a202c;
+    border: 1px solid #2d3748;
+    border-radius: 10px;
+    padding: 10px 24px;
+  }
+  .user-icon { font-size: 22px; }
+  .user-info {}
+  .user-name { font-size: 13px; font-weight: 600; }
+  .user-desc { font-size: 10px; color: #718096; }
+
+  /* ── Arrow ── */
+  .arrow-down {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    margin: 6px 0;
+  }
+  .arrow-line {
+    width: 2px;
+    height: 14px;
+    background: linear-gradient(to bottom, #4a5568, #ff6b4a);
+  }
+  .arrow-line.return { background: linear-gradient(to bottom, #4ecdc4, #4a5568); }
+  .arrow-head { font-size: 12px; color: #ff6b4a; }
+  .arrow-head.return { color: #4ecdc4; }
+  .arrow-label {
+    font-size: 9px;
+    color: #718096;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+
+  /* ── Flow steps ── */
+  .flow-section {
+    max-width: 860px;
+    margin: 32px auto 0;
+  }
+  .flow-title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: #718096;
+    margin-bottom: 16px;
+  }
+  .flow-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .flow-step {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    position: relative;
+    padding-bottom: 20px;
+  }
+  .flow-step:last-child { padding-bottom: 0; }
+  .flow-step:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    left: 15px; top: 32px;
+    width: 2px;
+    bottom: 0;
+    background: #2d3748;
+  }
+  .step-num {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700;
+    flex-shrink: 0;
+    position: relative; z-index: 1;
+  }
+  .step-num.req { background: rgba(255,107,74,.2); color: #ff6b4a; border: 1px solid #ff6b4a; }
+  .step-num.res { background: rgba(78,209,197,.2); color: #4ecdc4; border: 1px solid #4ecdc4; }
+  .step-body {}
+  .step-title { font-size: 13px; font-weight: 600; color: #e2e8f0; margin-bottom: 3px; }
+  .step-desc { font-size: 12px; color: #718096; line-height: 1.5; }
+  .step-tag {
+    display: inline-block;
+    background: #1a202c;
+    border: 1px solid #2d3748;
+    border-radius: 4px;
+    padding: 1px 7px;
+    font-size: 10px;
+    font-weight: 600;
+    color: #a0aec0;
+    margin-right: 4px;
+  }
+
+  /* ── Support services row ── */
+  .support-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  @media (max-width: 600px) {
+    .subnet-row.cols-2 { grid-template-columns: 1fr; }
+    .support-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<h1>AWS Architecture — Traffic Flow</h1>
+
+<div class="diagram">
+
+  <!-- User -->
+  <div class="user-row">
+    <div class="user-box">
+      <div class="user-icon">🧑‍💻</div>
+      <div class="user-info">
+        <div class="user-name">You / Browser</div>
+        <div class="user-desc">HTTP request via public internet</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arrow-down">
+    <div class="arrow-line"></div>
+    <div class="arrow-head">▼</div>
+    <div class="arrow-label">HTTP :80</div>
+  </div>
+
+  <!-- AWS boundary -->
+  <div class="aws-box">
+    <div class="aws-label">☁ AWS Cloud</div>
+
+    <!-- VPC -->
+    <div class="vpc-box">
+      <div class="vpc-label">VPC — 10.0.0.0/16</div>
+
+      <!-- Public Subnets -->
+      <div class="subnet-row cols-2">
+        <div class="subnet public">
+          <div class="subnet-label">🌐 Public Subnet — AZ 1</div>
+          <div class="services">
+            <div class="svc alb">
+              <div class="svc-icon">⚖️</div>
+              <div class="svc-info">
+                <div class="svc-name">ALB</div>
+                <div class="svc-desc">Port 80 listener</div>
+              </div>
+            </div>
+            <div class="svc nat">
+              <div class="svc-icon">🔀</div>
+              <div class="svc-info">
+                <div class="svc-name">NAT GW</div>
+                <div class="svc-desc">Outbound only</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="subnet public">
+          <div class="subnet-label">🌐 Public Subnet — AZ 2</div>
+          <div class="services">
+            <div class="svc alb">
+              <div class="svc-icon">⚖️</div>
+              <div class="svc-info">
+                <div class="svc-name">ALB</div>
+                <div class="svc-desc">Port 80 listener</div>
+              </div>
+            </div>
+            <div class="svc nat">
+              <div class="svc-icon">🔀</div>
+              <div class="svc-info">
+                <div class="svc-name">NAT GW</div>
+                <div class="svc-desc">Outbound only</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="arrow-down">
+        <div class="arrow-line"></div>
+        <div class="arrow-head">▼</div>
+        <div class="arrow-label">Target Group → :3000</div>
+      </div>
+
+      <!-- Private App Subnets -->
+      <div class="subnet-row cols-2">
+        <div class="subnet private">
+          <div class="subnet-label">🔒 Private App Subnet — AZ 1</div>
+          <div class="services">
+            <div class="svc ecs">
+              <div class="svc-icon">📦</div>
+              <div class="svc-info">
+                <div class="svc-name">ECS Fargate Task</div>
+                <div class="svc-desc">Node.js :3000</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="subnet private">
+          <div class="subnet-label">🔒 Private App Subnet — AZ 2</div>
+          <div class="services">
+            <div class="svc ecs">
+              <div class="svc-icon">📦</div>
+              <div class="svc-info">
+                <div class="svc-name">ECS Fargate Task</div>
+                <div class="svc-desc">Node.js :3000</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="arrow-down">
+        <div class="arrow-line"></div>
+        <div class="arrow-head">▼</div>
+        <div class="arrow-label">MySQL :3306</div>
+      </div>
+
+      <!-- Private DB Subnets -->
+      <div class="subnet-row cols-2">
+        <div class="subnet db">
+          <div class="subnet-label">🗄️ Private DB Subnet — AZ 1</div>
+          <div class="services">
+            <div class="svc rds">
+              <div class="svc-icon">🐬</div>
+              <div class="svc-info">
+                <div class="svc-name">RDS MySQL 8.0</div>
+                <div class="svc-desc">Primary instance</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="subnet db">
+          <div class="subnet-label">🗄️ Private DB Subnet — AZ 2</div>
+          <div class="services">
+            <div class="svc rds">
+              <div class="svc-icon">🐬</div>
+              <div class="svc-info">
+                <div class="svc-name">RDS MySQL 8.0</div>
+                <div class="svc-desc">Standby subnet</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /vpc -->
+
+    <!-- Support services -->
+    <div class="support-row">
+      <div class="svc ecr" style="min-width:0">
+        <div class="svc-icon">🗃️</div>
+        <div class="svc-info">
+          <div class="svc-name">ECR</div>
+          <div class="svc-desc">Docker image registry</div>
+        </div>
+      </div>
+      <div class="svc cw" style="min-width:0">
+        <div class="svc-icon">📊</div>
+        <div class="svc-info">
+          <div class="svc-name">CloudWatch</div>
+          <div class="svc-desc">Logs + auto scaling alarms</div>
+        </div>
+      </div>
+      <div class="svc sm" style="min-width:0">
+        <div class="svc-icon">🔑</div>
+        <div class="svc-info">
+          <div class="svc-name">Secrets Manager</div>
+          <div class="svc-desc">DB password at runtime</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /aws -->
+
+</div><!-- /diagram -->
+
+<!-- Flow steps -->
+<div class="flow-section">
+  <div class="flow-title">Complete Request → Response Flow</div>
+  <div class="flow-steps">
+
+    <div class="flow-step">
+      <div class="step-num req">1</div>
+      <div class="step-body">
+        <div class="step-title">Browser sends HTTP request</div>
+        <div class="step-desc">You type the ALB DNS in your browser. Request travels over the public internet to AWS.</div>
+      </div>
+    </div>
+
+    <div class="flow-step">
+      <div class="step-num req">2</div>
+      <div class="step-body">
+        <div class="step-title">Internet Gateway receives it</div>
+        <div class="step-desc"><span class="step-tag">IGW</span> is the entry point into the VPC. It accepts inbound traffic on port 80 and routes it to the ALB in the public subnet.</div>
+      </div>
+    </div>
+
+    <div class="flow-step">
+      <div class="step-num req">3</div>
+      <div class="step-body">
+        <div class="step-title">ALB receives and forwards</div>
+        <div class="step-desc"><span class="step-tag">ALB</span> listener on port 80 matches the rule → forwards to the Target Group → picks a healthy ECS task IP and forwards to port 3000.</div>
+      </div>
+    </div>
+
+    <div class="flow-step">
+      <div class="step-num req">4</div>
+      <div class="step-body">
+        <div class="step-title">ECS Fargate Task processes request</div>
+        <div class="step-desc"><span class="step-tag">ECS</span> Node.js app receives the request. If it needs data, it queries RDS MySQL on port 3306 (only reachable from the ECS security group).</div>
+      </div>
+    </div>
+
+    <div class="flow-step">
+      <div class="step-num req">5</div>
+      <div class="step-body">
+        <div class="step-title">RDS returns data</div>
+        <div class="step-desc"><span class="step-tag">RDS</span> MySQL processes the query and returns rows back to the ECS task over the private network. Never touches the internet.</div>
+      </div>
+    </div>
+
+    <div class="flow-step">
+      <div class="step-num res">6</div>
+      <div class="step-body">
+        <div class="step-title">ECS sends response to ALB</div>
+        <div class="step-desc">Node.js builds the HTTP response (JSON or HTML) and sends it back to the ALB through the private subnet.</div>
+      </div>
+    </div>
+
+    <div class="flow-step">
+      <div class="step-num res">7</div>
+      <div class="step-body">
+        <div class="step-title">ALB returns response to browser</div>
+        <div class="step-desc"><span class="step-tag">ALB</span> forwards the response back through the <span class="step-tag">IGW</span> to your browser over the public internet. You see the TODO app.</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>
